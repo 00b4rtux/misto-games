@@ -1,0 +1,43 @@
+name: Misto
+options:
+  bundleIdPrefix: pl.misto
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Misto:
+    type: application
+    platform: iOS
+    sources:
+      - path: Misto
+        excludes: ["gra"]
+      - path: Misto/gra
+        type: folder
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Misto Games
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Misto
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: pl.misto.game
+            CFBundleURLSchemes: [misto]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.misto.game
+        PRODUCT_NAME: Misto
+        MARKETING_VERSION: "1.2"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

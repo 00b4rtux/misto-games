@@ -1,0 +1,7 @@
+MISTO - gra na Windows
+
+1. Kliknij dwa razy Misto.exe.
+   Przy pierwszym uruchomieniu Windows moze pokazac niebieskie okno "System Windows ochronil ten komputer".
+   Kliknij "Wiecej informacji", a potem "Uruchom mimo to". Plik nie ma platnego podpisu wydawcy, stad to okno.
+2. Gra otworzy sie w osobnym oknie. Male czarne okno w tle zamknie sie samo po zamknieciu gry.
+3. Kliknij "Graj bez konta" albo zaloz konto i graj z ludzmi.

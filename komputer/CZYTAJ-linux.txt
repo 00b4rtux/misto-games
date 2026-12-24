@@ -1,0 +1,6 @@
+MISTO - gra na Linux (x64)
+
+1. Rozpakuj archiwum.
+2. W terminalu:   chmod +x Misto-linux && ./Misto-linux
+3. Gra otworzy sie w osobnym oknie (Chrome albo Chromium; bez nich otworzy sie w domyslnej przegladarce).
+4. Kliknij "Graj bez konta" albo zaloz konto i graj z ludzmi.
