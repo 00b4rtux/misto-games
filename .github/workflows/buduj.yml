@@ -1,0 +1,69 @@
+name: Buduj Misto Games
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: misto
+  cancel-in-progress: true
+jobs:
+  strona:
+    name: Strona, Android, Windows, Linux
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.wyslij.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Gra z adresem serwera
+        run: python3 buduj.py strona "${{ steps.pages.outputs.base_url }}"
+      - name: Android
+        env:
+          MISTO_KLUCZ: ${{ secrets.MISTO_KLUCZ }}
+          KLUCZ_HASLO: ${{ secrets.MISTO_HASLO }}
+          NUMER: ${{ github.run_number }}
+        run: |
+          if [ -z "$MISTO_KLUCZ" ] || [ -z "$KLUCZ_HASLO" ]; then echo "::warning::Brak sekretu MISTO_KLUCZ albo MISTO_HASLO, więc nie ma pliku na Androida."; exit 0; fi
+          umask 077; export KLUCZ="$RUNNER_TEMP/misto.keystore"; echo "$MISTO_KLUCZ" | base64 -di > "$KLUCZ"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" >/dev/null || true
+          NUMER=$((NUMER + 100)) bash android/buduj.sh
+      - name: Windows i Linux
+        run: bash komputer/buduj.sh
+      - name: Strona
+        run: python3 buduj.py strona "${{ steps.pages.outputs.base_url }}"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: wynik
+      - id: wyslij
+        uses: actions/deploy-pages@v5
+  iphone:
+    name: iPhone (plik bez podpisu Apple)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gra z adresem serwera
+        run: |
+          python3 buduj.py strona "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          mkdir -p ios/Misto/gra && cp tmp/index.html ios/Misto/gra/index.html
+      - name: Budowanie
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+          xcodebuild -project Misto.xcodeproj -scheme Misto -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Misto.app Payload/ && zip -qr Misto-iPhone.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Misto-iPhone-bez-podpisu
+          path: ios/Misto-iPhone.ipa
