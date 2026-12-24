@@ -3910,7 +3910,7 @@ function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
 }
-var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
+var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
 var CFG = {};
 try {
   CFG = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
@@ -4211,7 +4211,7 @@ var newCode = () => {
 var send = (ws, o) => {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 };
-var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, co: ws.user.co || "", cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
+var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, co: ws.user.co || "", fr: ws.user.freeD !== today(), cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
 var nextWs = 1;
 function friendsOf(u) {
   return u.friends.map((id) => db.users[id]).filter(Boolean).map((f) => ({ ...pub(f), online: online.has(f.id), busy: !!(online.get(f.id) || {}).code }));
@@ -4521,6 +4521,13 @@ wss.on("connection", (ws) => {
         save();
         return send(ws, { t: "me", user: me(u), got: d[1] });
       }
+      case "freeUse": {
+        if (u.freeD === today()) return;
+        u.freeD = today();
+        save();
+        return send(ws, { t: "me", user: me(u) });
+      }
+      // event dnia: jedna gra z darmowymi boostami
       case "spend": {
         const n = Math.max(0, Math.min(200, m.n | 0));
         u.cred = Math.max(0, u.cred - n);
