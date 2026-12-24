@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -15,6 +14,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
+    private Chrome chrome;
 
     private static String joinQuery(Intent in) {
         Uri u = in == null ? null : in.getData();
@@ -46,7 +46,8 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
         web.setWebViewClient(new WebViewClient());
-        web.setWebChromeClient(new WebChromeClient());
+        chrome = new Chrome(this);
+        web.setWebChromeClient(chrome);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
         web.addJavascriptInterface(new Bridge(this), "MistoNative");
@@ -57,6 +58,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == Chrome.PICK) chrome.picked(res, data);
+    }
 
     @Override
     protected void onPause() { super.onPause(); web.onPause(); }

@@ -3904,7 +3904,8 @@ var pwOk = (u, p) => {
   return crypto.timingSafeEqual(a, b);
 };
 var byNick = (n) => Object.values(db.users).find((u) => u.nickL === String(n).toLowerCase());
-var pub = (u) => ({ id: u.id, nick: u.nick, avatar: u.avatar, color: u.color });
+var pub = (u) => ({ id: u.id, nick: u.nick, avatar: u.avatar, color: u.color, co: u.co || "" });
+var okCol = (c) => /^#[0-9A-Fa-f]{6}$/.test(String(c));
 function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
@@ -3925,7 +3926,7 @@ for (const k in PROV) Object.assign(PROV[k], CFG[k] || {});
 var oaOn = (p) => Object.hasOwn(PROV, p) && !!(CFG.url && PROV[p].id && PROV[p].secret);
 var AVD = path.join(ROOT, "awatary");
 var AVRX = /^@u\d+-[0-9a-f]{8}$/;
-var okAv = (u, a) => AVATARS.includes(a) || !!u.pic && a === u.pic;
+var okAv = (u, a) => AVATARS.includes(a) || !!u.pic && a === u.pic || !!u.own && a === u.own;
 var imgType = (b) => b[0] === 255 && b[1] === 216 ? "image/jpeg" : b.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" ? "image/png" : b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" ? "image/webp" : "";
 function oaInfo(p, w) {
   const s = (v) => typeof v === "string" ? v : "";
@@ -3948,6 +3949,30 @@ function niceNick(name) {
   }
   return "";
 }
+function ownPic(u, data) {
+  if (typeof data !== "string" || data.length > 6e4 || !/^[A-Za-z0-9+/]+=*$/.test(data)) return false;
+  const b = Buffer.from(data, "base64");
+  if (b.length < 200 || imgType(b) !== "image/jpeg" || b[b.length - 2] !== 255 || b[b.length - 1] !== 217) return false;
+  const key = "@" + u.id + "-" + crypto.createHash("sha256").update("own").update(b).digest("hex").slice(0, 8);
+  if (key === u.own) return true;
+  fs.mkdirSync(AVD, { recursive: true });
+  fs.writeFileSync(path.join(AVD, key), b);
+  dropOwn(u);
+  u.own = key;
+  u.avatar = key;
+  u.rep = [];
+  save();
+  return true;
+}
+function dropOwn(u) {
+  if (!u.own) return;
+  fs.rm(path.join(AVD, u.own), { force: true }, () => {
+  });
+  if (u.avatar === u.own) u.avatar = AVATARS[0];
+  u.own = "";
+  save();
+}
+var avList = (u) => [...u.own ? [u.own] : [], ...u.pic ? [u.pic] : [], ...AVATARS];
 async function takePic(u, url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(6e3), redirect: "error" });
   if (!r.ok || Number(r.headers.get("content-length")) > 4e5) return;
@@ -4186,7 +4211,7 @@ var newCode = () => {
 var send = (ws, o) => {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 };
-var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
+var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, co: ws.user.co || "", cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
 var nextWs = 1;
 function friendsOf(u) {
   return u.friends.map((id) => db.users[id]).filter(Boolean).map((f) => ({ ...pub(f), online: online.has(f.id), busy: !!(online.get(f.id) || {}).code }));
@@ -4314,13 +4339,20 @@ wss.on("connection", (ws) => {
       if (!u2) return send(ws, { t: "authfail" });
       const old = online.get(u2.id);
       if (old && old !== ws) {
+        unqueue(old);
+        leaveRoom(old, true);
         send(old, { t: "kicked" });
         old.close();
+        setTimeout(() => old.terminate(), 1500);
       }
       ws.user = u2;
       ws.token = m.token;
       online.set(u2.id, ws);
-      return send(ws, { t: "me", user: me(u2), avatars: [...u2.pic ? [u2.pic] : [], ...AVATARS], colors: COLORS });
+      return send(ws, { t: "me", user: me(u2), avatars: avList(u2), colors: COLORS });
+    }
+    if (m.t === "hb") {
+      ws.hb = Date.now();
+      return send(ws, { t: "hb" });
     }
     const u = ws.user;
     if (!u) return;
@@ -4328,7 +4360,8 @@ wss.on("connection", (ws) => {
     switch (m.t) {
       case "profile": {
         if (okAv(u, m.avatar)) u.avatar = m.avatar;
-        if (COLORS.includes(m.color)) u.color = m.color;
+        if (okCol(m.color)) u.color = m.color.toUpperCase();
+        if (/^([A-Z]{2})?$/.test(m.co)) u.co = m.co;
         u.setup = true;
         if (m.nick && m.nick !== u.nick) {
           const n = String(m.nick).trim();
@@ -4339,6 +4372,33 @@ wss.on("connection", (ws) => {
         }
         save();
         return send(ws, { t: "me", user: me(u) });
+      }
+      case "pic": {
+        if (m.del) {
+          dropOwn(u);
+          return send(ws, { t: "me", user: me(u), avatars: avList(u), colors: COLORS });
+        }
+        if (limited("pic " + u.id, 4)) return send(ws, { t: "picd", err: "slow" });
+        if ((u.noPic || 0) > Date.now() || !ownPic(u, m.d)) return send(ws, { t: "picd", err: (u.noPic || 0) > Date.now() ? "ban" : "bad" });
+        send(ws, { t: "me", user: me(u), avatars: avList(u), colors: COLORS });
+        return send(ws, { t: "picd", ok: 1 });
+      }
+      // zgłoszenie zdjęcia: po trzech różnych osobach zdjęcie znika, a gracz przez tydzień nie wgra nowego
+      case "repPic": {
+        const f = db.users[m.id];
+        if (!f || f === u || !f.own || f.avatar !== f.own || limited("rep " + u.id, 5)) return;
+        f.rep = f.rep || [];
+        if (!f.rep.includes(u.id)) f.rep.push(u.id);
+        save();
+        console.log("Zgloszone zdjecie: " + f.nick + " przez " + u.nick);
+        if (f.rep.length >= 3) {
+          f.noPic = Date.now() + 7 * 864e5;
+          f.rep = [];
+          dropOwn(f);
+          const w = online.get(f.id);
+          if (w) send(w, { t: "me", user: me(f), avatars: avList(f), colors: COLORS });
+        }
+        return;
       }
       case "friends":
         return sendFr(u);
@@ -4525,7 +4585,7 @@ wss.on("connection", (ws) => {
         if (ws.code) leaveRoom(ws);
         unqueue(ws);
         const code = String(m.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-        if (!joinRoom(ws, code)) send(ws, { t: "err", m: "nocode" });
+        if (!rejoin(ws, code) && !joinRoom(ws, code)) send(ws, { t: "err", m: "nocode" });
         return;
       }
       case "leave":
@@ -4538,7 +4598,10 @@ wss.on("connection", (ws) => {
         if (room && ws.host) room.done = true;
         return;
       case "lock":
-        if (room && ws.host) room.locked = true;
+        if (room && ws.host) {
+          room.locked = true;
+          send(ws, { t: "locked" });
+        }
         return;
       case "queue": {
         if (ws.code) leaveRoom(ws);
@@ -4584,7 +4647,18 @@ setInterval(() => {
     ws.alive = false;
     ws.ping();
   }
-}, 25e3);
+}, 1e4);
+setInterval(() => {
+  const n = Date.now();
+  for (const r of rooms.values()) {
+    const h = r.host;
+    if (h && h.hb && r.locked && !r.done && r.guests.size && n - h.hb > 13e3) {
+      h.hb = 0;
+      leaveRoom(h, true);
+      send(h, { t: "lost" });
+    }
+  }
+}, 3e3).unref();
 var port = PORT;
 var tries = 0;
 server.on("error", (e) => {

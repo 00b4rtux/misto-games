@@ -29,6 +29,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: "Aparat służy do zrobienia zdjęcia na awatar."
         CFBundleURLTypes:
           - CFBundleURLName: pl.misto.game
             CFBundleURLSchemes: [misto]
@@ -36,7 +37,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: pl.misto.game
         PRODUCT_NAME: Misto
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.4"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"

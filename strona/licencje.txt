@@ -72,4 +72,16 @@ THE SOFTWARE.
 - rooster: clip derived from rooster cock-a-doodle-doo (http://www.freesound.org/people/videog/sounds/149189/) by videog
 - siren: clip derived from police2.wav (http://www.freesound.org/people/guitarguy1985/sounds/70938/) by guitarguy1985
 
+- cat: clip derived from Cat Wants Food (http://www.freesound.org/people/Oneirophile/sounds/120160/) by Oneirophile
+- dog: clip derived from Dog Bark 4.wav (http://www.freesound.org/people/esperri/sounds/118964/) by esperri
+- frog: clip derived from file0306_pond_frog_bird_3.wav (http://www.freesound.org/people/maphill/sounds/187201/) by maphill
+- hen: clip derived from Chickens in the hen house, in a farm in the south of Patagonia (http://www.freesound.org/people/felix.blume/sounds/187549/) by felix.blume
+- crow: clip derived from crow 1 (http://www.freesound.org/people/pepv/sounds/188287/) by pepv
+
+Dźwięki kolejki, zbicia, cofania, całusa, komara, gryzienia, sprężyny i pozostałe krótkie efekty: własne, Misto Games.
+
 5. Czcionki: Baloo 2 i Nunito, SIL Open Font License 1.1
+
+6. Flagi państw: flag-icons (https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis, licencja MIT
+
+7. Prezenty: Fluent Emoji (https://github.com/microsoft/fluentui-emoji), Copyright (c) Microsoft Corporation, licencja MIT
