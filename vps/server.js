@@ -3873,9 +3873,9 @@ var COLORS = ["#E32636", "#22A447", "#F7C400", "#2B8FE0", "#FF8A1F", "#19C2B0", 
 var QUESTS = { game: [2, 3], cap: [3, 2], top: [1, 3], emo: [5, 1], solo: [3, 2] };
 var SHOP = { d_white: 0, d_candy: 1e3, d_ice: 1500, d_night: 2e3, d_lava: 3e3, d_gold: 5e3, c_blue: 0, c_red: 500, c_green: 800, c_purple: 1200, c_gold: 3e3, b_day: 0, b_sunset: 1500, b_night: 2e3, b_candy: 2500 };
 var SOLO_DAY = 1500;
-var soloCoins = (g, sc) => ({ sol: 120, mah: 120, blk: Math.floor(sc / 20), puz: Math.floor(sc / 8), snake: sc * 3, g48: Math.floor(sc / 100), mine: 80, mem: 50, sud: 150, duo: 60 })[g] || 0;
-var SOLO = ["sol", "mah", "blk", "puz", "snake", "g48", "mine", "mem", "sud", "duo"];
-var BYSCORE = ["blk", "puz", "snake", "g48"];
+var soloCoins = (g, sc) => ({ sol: 120, mah: 120, blk: Math.floor(sc / 20), puz: Math.floor(sc / 8), snake: sc * 3, g48: Math.floor(sc / 100), mine: 80, mem: 50, sud: 150, duo: 60, brk: Math.floor(sc / 25) })[g] || 0;
+var SOLO = ["sol", "mah", "blk", "puz", "snake", "g48", "mine", "mem", "sud", "duo", "brk"];
+var BYSCORE = ["blk", "puz", "snake", "g48", "brk"];
 var db = { users: {}, tokens: {}, dl: { android: 0, windows: 0, linux: 0, iphone: 0 }, nextId: 1 };
 try {
   db = Object.assign(db, JSON.parse(fs.readFileSync(DATA, "utf8")));
@@ -3894,13 +3894,22 @@ var save = () => {
 };
 var today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
 var hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString("hex");
+var okMail = (e) => {
+  e = String(e || "").trim().toLowerCase();
+  return e.length <= 100 && /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(e) ? e : "";
+};
+var byMail = (e) => Object.values(db.users).find((u) => u.mail === e);
+var pwOk = (u, p) => {
+  const a = Buffer.from(hashPw(p, u.salt), "hex"), b = Buffer.from(u.hash, "hex");
+  return crypto.timingSafeEqual(a, b);
+};
 var byNick = (n) => Object.values(db.users).find((u) => u.nickL === String(n).toLowerCase());
 var pub = (u) => ({ id: u.id, nick: u.nick, avatar: u.avatar, color: u.color });
 function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
 }
-var me = (u) => ({ ...pub(u), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
+var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
 var CFG = {};
 try {
   CFG = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
@@ -3909,11 +3918,50 @@ try {
 }
 var STRONA = /^https:\/\/[\w.\/-]+$/.test(CFG.strona || "") ? CFG.strona.replace(/\/+$/, "") : "";
 var PROV = {
-  google: { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", scope: "openid", me: "https://openidconnect.googleapis.com/v1/userinfo", key: "sub" },
+  google: { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", scope: "openid profile", me: "https://openidconnect.googleapis.com/v1/userinfo", key: "sub" },
   discord: { auth: "https://discord.com/oauth2/authorize", token: "https://discord.com/api/oauth2/token", scope: "identify", me: "https://discord.com/api/users/@me", key: "id" }
 };
 for (const k in PROV) Object.assign(PROV[k], CFG[k] || {});
 var oaOn = (p) => Object.hasOwn(PROV, p) && !!(CFG.url && PROV[p].id && PROV[p].secret);
+var AVD = path.join(ROOT, "awatary");
+var AVRX = /^@u\d+-[0-9a-f]{8}$/;
+var okAv = (u, a) => AVATARS.includes(a) || !!u.pic && a === u.pic;
+var imgType = (b) => b[0] === 255 && b[1] === 216 ? "image/jpeg" : b.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" ? "image/png" : b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" ? "image/webp" : "";
+function oaInfo(p, w) {
+  const s = (v) => typeof v === "string" ? v : "";
+  if (p === "discord") return { name: s(w.global_name) || s(w.username), pic: /^\w+$/.test(s(w.avatar)) && /^\d+$/.test(s(w.id)) ? "https://cdn.discordapp.com/avatars/" + w.id + "/" + w.avatar + ".png?size=128" : "" };
+  let pic = "";
+  try {
+    const x = new URL(s(w.picture));
+    if (x.protocol === "https:" && x.hostname.endsWith(".googleusercontent.com")) pic = x.href.replace(/=s\d+-c$/, "=s160-c");
+  } catch (e) {
+  }
+  return { name: s(w.given_name) || s(w.name), pic };
+}
+function niceNick(name) {
+  const n = name.normalize("NFC").replace(/[\s.\-]+/g, "_").replace(/[^\p{L}\p{N}_]/gu, "").replace(/^_+|_+$/g, "").slice(0, 12);
+  if (n.length < 3) return "";
+  if (!byNick(n)) return n;
+  for (let i = 0; i < 30; i++) {
+    const k = n.slice(0, 8) + (10 + crypto.randomInt(9990));
+    if (!byNick(k)) return k;
+  }
+  return "";
+}
+async function takePic(u, url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(6e3), redirect: "error" });
+  if (!r.ok || Number(r.headers.get("content-length")) > 4e5) return;
+  const b = Buffer.from(await r.arrayBuffer());
+  if (b.length > 4e5 || !imgType(b)) return;
+  const old = u.pic, key = "@" + u.id + "-" + crypto.createHash("sha256").update(b).digest("hex").slice(0, 8);
+  if (key === old) return;
+  fs.mkdirSync(AVD, { recursive: true });
+  fs.writeFileSync(path.join(AVD, key), b);
+  u.pic = key;
+  if (old && u.avatar === old) u.avatar = key;
+  if (old) fs.rm(path.join(AVD, old), { force: true }, () => {
+  });
+}
 var oaState = /* @__PURE__ */ new Map();
 var oaCode = /* @__PURE__ */ new Map();
 var rnd = (n) => crypto.randomBytes(n).toString("hex");
@@ -3940,7 +3988,22 @@ async function oaCallback(p, q, res) {
     if (!tk.access_token) throw new Error("token");
     const who = await (await fetch(P.me, { headers: { Authorization: "Bearer " + tk.access_token }, ...sig })).json(), sub = String(who[P.key] || "");
     if (!sub) throw new Error("user");
-    const u = Object.values(db.users).find((x) => x.oa && x.oa[p] === sub) || newUser({ oa: { [p]: sub } });
+    const inf = oaInfo(p, who);
+    let u = Object.values(db.users).find((x) => x.oa && x.oa[p] === sub);
+    if (!u) {
+      u = newUser({ oa: { [p]: sub } });
+      const n = niceNick(inf.name);
+      if (n) {
+        u.nick = n;
+        u.nickL = n.toLowerCase();
+      }
+    }
+    if (inf.pic) try {
+      await takePic(u, inf.pic);
+      if (u.pic && !u.setup) u.avatar = u.pic;
+    } catch (e) {
+      console.log("Zdjecie: " + e.message);
+    }
     save();
     const code = rnd(16);
     oaCode.set(code, { poll: st.poll, uid: u.id, exp: Date.now() + 3e5 });
@@ -4020,6 +4083,21 @@ var server = http.createServer((req, res) => {
       json(res, 200, login(db.users[c.uid]));
     });
   }
+  if (p.startsWith("/av/")) {
+    const k = "@" + p.slice(4);
+    if (!AVRX.test(k)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    return fs.readFile(path.join(AVD, k), (e, d) => {
+      if (e) {
+        res.writeHead(404);
+        return res.end();
+      }
+      res.writeHead(200, { "Content-Type": imgType(d) || "application/octet-stream", "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" });
+      res.end(d);
+    });
+  }
   if (p === "/health") {
     res.writeHead(200);
     return res.end("ok");
@@ -4073,11 +4151,14 @@ var server = http.createServer((req, res) => {
         if (!/^[\p{L}\p{N}_]{3,12}$/u.test(nick)) return json(res, 400, { err: "nick" });
         if (pass.length < 6 || pass.length > 64) return json(res, 400, { err: "pass" });
         if (byNick(nick)) return json(res, 409, { err: "taken" });
+        const mail = okMail(b.mail);
+        if (!mail) return json(res, 400, { err: "mail" });
+        if (byMail(mail)) return json(res, 409, { err: "mailUsed" });
         const id = "u" + db.nextId++, salt = crypto.randomBytes(12).toString("hex");
-        const u2 = db.users[id] = { id, nick, nickL: nick.toLowerCase(), salt, hash: hashPw(pass, salt), avatar: AVATARS[0], color: COLORS[3], coins: 1e3, cred: 30, friends: [], setup: false, created: Date.now() };
+        const u2 = db.users[id] = { id, nick, nickL: nick.toLowerCase(), mail, salt, hash: hashPw(pass, salt), avatar: AVATARS[0], color: COLORS[3], coins: 1e3, cred: 30, friends: [], setup: false, created: Date.now() };
         return json(res, 200, login(u2));
       }
-      const u = byNick(nick);
+      const u = byNick(nick) || byMail(okMail(b.nick) || "-");
       if (!u || !u.hash || !crypto.timingSafeEqual(Buffer.from(hashPw(pass, u.salt), "hex"), Buffer.from(u.hash, "hex"))) return json(res, 401, { err: "wrong" });
       json(res, 200, login(u));
     });
@@ -4092,7 +4173,7 @@ var server = http.createServer((req, res) => {
 var wss = new WebSocketServer({ server, path: "/ws", maxPayload: 64 * 1024 });
 var rooms = /* @__PURE__ */ new Map();
 var online = /* @__PURE__ */ new Map();
-var queues = { classic: [], rush: [], team: [], crazy: [], ck: [], c4: [], rv: [] };
+var queues = { classic: [], rush: [], team: [], crazy: [], killer: [], ck: [], c4: [], rv: [] };
 var qTimers = {};
 var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 var newCode = () => {
@@ -4105,28 +4186,81 @@ var newCode = () => {
 var send = (ws, o) => {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
 };
-var peerInfo = (ws) => ({ id: ws.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
+var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
 var nextWs = 1;
 function friendsOf(u) {
   return u.friends.map((id) => db.users[id]).filter(Boolean).map((f) => ({ ...pub(f), online: online.has(f.id), busy: !!(online.get(f.id) || {}).code }));
 }
-function leaveRoom(ws) {
-  const room = ws.code && rooms.get(ws.code);
-  const code = ws.code;
+var SEAT = 3e5;
+var blocks = (a, b) => (a.blocked || []).includes(b.id);
+function sendFr(u, x = {}) {
+  const w = online.get(u.id);
+  if (w) send(w, { t: "friends", list: friendsOf(u), req: (u.req || []).map((id) => db.users[id]).filter(Boolean).map(pub), ...x });
+}
+function befriend(u, f) {
+  for (const [a, b] of [[u, f], [f, u]]) {
+    if (!a.friends.includes(b.id)) a.friends.push(b.id);
+    a.req = (a.req || []).filter((x) => x !== b.id);
+  }
+  save();
+  sendFr(u, { added: f.nick });
+  sendFr(f, { added: u.nick });
+}
+function leaveRoom(ws, keep) {
+  const room = ws.code && rooms.get(ws.code), code = ws.code, wasHost = ws.host;
   ws.code = null;
   ws.host = false;
   if (!room) return;
+  keep = keep && room.locked && !room.done && ws.user;
+  if (keep) (room.seats = room.seats || /* @__PURE__ */ new Map()).set(ws.user.id, { id: ws.id, until: Date.now() + SEAT, played: ws.played });
   if (room.host === ws) {
+    const nx = room.locked && !room.done && [...room.guests.values()].find((g) => g.readyState === 1);
+    if (nx) {
+      room.guests.delete(nx.id);
+      room.host = nx;
+      nx.host = true;
+      send(nx, { t: "promote", old: ws.id, seat: !!keep });
+      return;
+    }
+    if (keep) {
+      room.host = null;
+      return;
+    }
     for (const g of room.guests.values()) {
       send(g, { t: "end" });
       g.code = null;
+      g.host = false;
     }
     rooms.delete(code);
-  } else {
+  } else if (wasHost === false || !wasHost) {
     room.guests.delete(ws.id);
-    send(room.host, { t: "peer", id: ws.id, on: false });
+    send(room.host, { t: "peer", id: ws.id, on: false, seat: !!keep });
   }
 }
+function rejoin(ws, code) {
+  const r = rooms.get(code), st = r && r.seats && r.seats.get(ws.user.id);
+  if (!st || st.until < Date.now() || r.done) return false;
+  if (ws.code) leaveRoom(ws);
+  unqueue(ws);
+  r.seats.delete(ws.user.id);
+  ws.id = st.id;
+  ws.code = code;
+  ws.played = st.played;
+  if (!r.host) {
+    r.host = ws;
+    ws.host = true;
+    send(ws, { t: "rejoined", code, id: ws.id, host: true });
+    return true;
+  }
+  r.guests.set(ws.id, ws);
+  send(ws, { t: "rejoined", code, id: ws.id, host: false });
+  send(r.host, { t: "peer", on: true, back: true, ...peerInfo(ws) });
+  return true;
+}
+setInterval(() => {
+  const n = Date.now();
+  for (const [c, r] of rooms) if (!r.host && ![...(r.seats || /* @__PURE__ */ new Map()).values()].some((x) => x.until > n)) rooms.delete(c);
+}, 3e4).unref();
 var qSize = (m) => ["ck", "c4", "rv"].includes(m) ? 2 : 4;
 var qTell = (m) => queues[m].forEach((q) => send(q, { t: "q", n: queues[m].length }));
 function unqueue(ws) {
@@ -4184,15 +4318,16 @@ wss.on("connection", (ws) => {
         old.close();
       }
       ws.user = u2;
+      ws.token = m.token;
       online.set(u2.id, ws);
-      return send(ws, { t: "me", user: me(u2), avatars: AVATARS, colors: COLORS });
+      return send(ws, { t: "me", user: me(u2), avatars: [...u2.pic ? [u2.pic] : [], ...AVATARS], colors: COLORS });
     }
     const u = ws.user;
     if (!u) return;
     const room = ws.code && rooms.get(ws.code);
     switch (m.t) {
       case "profile": {
-        if (AVATARS.includes(m.avatar)) u.avatar = m.avatar;
+        if (okAv(u, m.avatar)) u.avatar = m.avatar;
         if (COLORS.includes(m.color)) u.color = m.color;
         u.setup = true;
         if (m.nick && m.nick !== u.nick) {
@@ -4206,28 +4341,101 @@ wss.on("connection", (ws) => {
         return send(ws, { t: "me", user: me(u) });
       }
       case "friends":
-        return send(ws, { t: "friends", list: friendsOf(u) });
+        return sendFr(u);
       case "friendAdd": {
         const f = byNick(m.nick);
-        if (!f || f === u) return send(ws, { t: "err", m: "nofriend" });
-        if (!u.friends.includes(f.id)) u.friends.push(f.id);
-        if (!f.friends.includes(u.id)) f.friends.push(u.id);
+        if (!f || f === u || blocks(f, u)) return send(ws, { t: "err", m: "nofriend" });
+        if (blocks(u, f)) u.blocked = u.blocked.filter((x) => x !== f.id);
+        if (u.friends.includes(f.id)) return sendFr(u, { added: f.nick });
+        if ((u.req || []).includes(f.id)) return befriend(u, f);
+        f.req = f.req || [];
+        if (!f.req.includes(u.id)) {
+          if (f.req.length >= 50) f.req.shift();
+          f.req.push(u.id);
+          save();
+          sendFr(f, { ask: u.nick });
+        }
+        return sendFr(u, { sent: f.nick });
+      }
+      case "friendAns": {
+        const f = db.users[m.id];
+        if (!f || !(u.req || []).includes(f.id)) return;
+        if (m.ok) return befriend(u, f);
+        u.req = u.req.filter((x) => x !== f.id);
         save();
-        send(ws, { t: "friends", list: friendsOf(u), added: f.nick });
-        const fw = online.get(f.id);
-        if (fw) send(fw, { t: "friends", list: friendsOf(f) });
-        return;
+        return sendFr(u);
       }
       case "friendDel": {
         const f = db.users[m.id];
         u.friends = u.friends.filter((x) => x !== m.id);
-        if (f) f.friends = f.friends.filter((x) => x !== u.id);
+        if (f) {
+          f.friends = f.friends.filter((x) => x !== u.id);
+          sendFr(f);
+        }
         save();
-        return send(ws, { t: "friends", list: friendsOf(u) });
+        return sendFr(u);
+      }
+      case "block": {
+        const f = m.id ? db.users[m.id] : byNick(m.nick);
+        if (!f || f === u) return;
+        u.blocked = (u.blocked || []).filter((x) => x !== f.id);
+        if (m.on) {
+          if (u.blocked.length >= 200) u.blocked.shift();
+          u.blocked.push(f.id);
+          u.friends = u.friends.filter((x) => x !== f.id);
+          f.friends = f.friends.filter((x) => x !== u.id);
+          u.req = (u.req || []).filter((x) => x !== f.id);
+          f.req = (f.req || []).filter((x) => x !== u.id);
+          sendFr(f);
+        }
+        save();
+        send(ws, { t: "me", user: me(u) });
+        return sendFr(u);
+      }
+      case "chat": {
+        if (!room) return;
+        const x = String(m.x || "").replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, 120);
+        if (!x) return;
+        const n = Date.now();
+        ws.chat = (ws.chat || []).filter((q) => n - q < 1e4);
+        if (ws.chat.length >= 6) return send(ws, { t: "err", m: "slowchat" });
+        ws.chat.push(n);
+        for (const g of [room.host, ...room.guests.values()]) if (g && (g === ws || !blocks(g.user, u))) send(g, { t: "chat", id: ws.id, uid: u.id, n: u.nick, x });
+        return;
+      }
+      case "emo": {
+        if (!room || !/^[a-z0-9]{2,10}$/.test(String(m.k))) return;
+        const n = Date.now();
+        if (n - (ws.lastEmo || 0) < 1500) return;
+        ws.lastEmo = n;
+        for (const g of [room.host, ...room.guests.values()]) if (g && (g === ws || !blocks(g.user, u))) send(g, { t: "emo", id: ws.id, n: u.nick, k: m.k });
+        return;
+      }
+      case "pw": {
+        if (limited("pw " + u.id, 8)) return send(ws, { t: "acc", err: "slow" });
+        const nw = String(m.nw || "");
+        if (u.hash && !pwOk(u, String(m.old || ""))) return send(ws, { t: "acc", err: "wrong" });
+        if (nw.length < 6 || nw.length > 64) return send(ws, { t: "acc", err: "pass" });
+        u.salt = crypto.randomBytes(12).toString("hex");
+        u.hash = hashPw(nw, u.salt);
+        for (const k in db.tokens) if (db.tokens[k] === u.id && k !== ws.token) delete db.tokens[k];
+        save();
+        send(ws, { t: "me", user: me(u) });
+        return send(ws, { t: "acc", ok: "pw" });
+      }
+      case "mail": {
+        const e = okMail(m.mail);
+        if (!e) return send(ws, { t: "acc", err: "mail" });
+        if (byMail(e) && byMail(e) !== u) return send(ws, { t: "acc", err: "mailUsed" });
+        if (u.hash && (limited("pw " + u.id, 8) || !pwOk(u, String(m.old || "")))) return send(ws, { t: "acc", err: "wrong" });
+        u.mail = e;
+        save();
+        send(ws, { t: "me", user: me(u) });
+        return send(ws, { t: "acc", ok: "mail" });
       }
       case "invite": {
         const fw = online.get(m.id);
-        if (fw && u.friends.includes(m.id) && ws.code && ws.host) send(fw, { t: "invited", from: u.nick, code: ws.code });
+        if (fw && u.friends.includes(m.id) && !blocks(fw.user, u) && ws.code && ws.host) send(fw, { t: "invited", from: u.nick, code: ws.code });
         return;
       }
       case "daily": {
@@ -4321,7 +4529,14 @@ wss.on("connection", (ws) => {
         return;
       }
       case "leave":
-        return leaveRoom(ws);
+        return leaveRoom(ws, !!m.keep);
+      case "rejoin": {
+        if (!rejoin(ws, String(m.code || ""))) send(ws, { t: "norejoin" });
+        return;
+      }
+      case "done":
+        if (room && ws.host) room.done = true;
+        return;
       case "lock":
         if (room && ws.host) room.locked = true;
         return;
@@ -4356,7 +4571,7 @@ wss.on("connection", (ws) => {
   });
   ws.on("close", () => {
     unqueue(ws);
-    leaveRoom(ws);
+    leaveRoom(ws, true);
     if (ws.user && online.get(ws.user.id) === ws) online.delete(ws.user.id);
   });
 });

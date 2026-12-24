@@ -36,12 +36,13 @@ i wpisz domenę do `serwer.txt`. Zainstalowane aplikacje same przejdą na nowy a
 
 Aktualizacja serwera: ta sama linijka. Konta zostają. Kopia kont robi się codziennie o 4:00 w `/opt/misto/kopie`.
 
-## 3. Logowanie przez Discorda i Google
+## 3. Logowanie przez Google
 
-- Discord: https://discord.com/developers/applications > New Application > OAuth2. Potem na serwerze `sudo misto-logowanie discord`.
-- Google: https://console.cloud.google.com > APIs & Services > Credentials > OAuth client ID > Web application. Potem na serwerze `sudo misto-logowanie google`.
+https://console.cloud.google.com > Google Auth Platform > Klienty > Aplikacja internetowa. Potem na serwerze `sudo misto-logowanie google`. Sekretów nikomu nie wysyłaj.
 
-Skrypt pokaże adres przekierowania do wklejenia i zapyta o Client ID oraz Client Secret. Sekretów nikomu nie wysyłaj.
+## Nowa wersja aplikacji
+
+Gdy gracze mają pobrać nową aplikację, zwiększ o 1 liczbę w `wersja.txt`. Gra pokaże wtedy okienko.
 
 ## 4. iPhone
 

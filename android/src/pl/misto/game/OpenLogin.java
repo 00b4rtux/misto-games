@@ -10,7 +10,7 @@ public class OpenLogin implements Runnable {
     public OpenLogin(Activity a, String u) { act = a; url = u; }
     public void run() {
         Uri u = Uri.parse(url == null ? "" : url); String h = u.getHost();
-        if (!"https".equals(u.getScheme()) || !("accounts.google.com".equals(h) || "discord.com".equals(h))) return;
+        if (!"https".equals(u.getScheme()) || !("accounts.google.com".equals(h) || "discord.com".equals(h) || "00b4rtux.github.io".equals(h))) return;
         try { act.startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (RuntimeException e) { }
     }
 }

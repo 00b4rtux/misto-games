@@ -12,15 +12,18 @@ czytaj = lambda p: open(p, encoding='utf-8').read()
 def zapisz(p, s): os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w', encoding='utf-8', newline='\n').write(s)
 def zamien(s, a, b): assert s.count(a) == 1, a; return s.replace(a, b)
 gra = czytaj('gra/index.html'); STARY = '{"app":true,"server":""}'
-cfg = {'app': True, 'server': adres, 'conf': strona + '/serwer.json'}
+wersja = int(czytaj('wersja.txt'))      # podnies o 1, gdy gracze maja pobrac nowa aplikacje
+cfg = {'app': True, 'ver': wersja, 'server': adres, 'conf': strona + '/serwer.json'}
 zapisz('tmp/index.html', zamien(gra, STARY, json.dumps(cfg)))
 pwa = zamien(gra, STARY, json.dumps({**cfg, 'pwa': True}))
 pwa = pwa.replace('<title>', '<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="ikona180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Misto Games"><meta name="theme-color" content="#141a6b"><title>', 1)
 i = pwa.rindex('</body>'); zapisz('wynik/app/index.html', pwa[:i] + czytaj('gra/iphone.html') + pwa[i:])
 for f in ('sw.js', 'manifest.json', 'ikona180.png', 'ikona512.png'): shutil.copy('gra/' + f, 'wynik/app/' + f)
-zapisz('wynik/serwer.json', json.dumps({'server': adres}))
+zapisz('wynik/serwer.json', json.dumps({'server': adres, 'wersja': wersja}))
 s = czytaj('strona/index.html')
 mam = {k: os.path.exists('wynik/pobierz/' + f) for k, f in {'android': 'Misto.apk', 'windows': 'Misto-Windows.zip', 'linux': 'Misto-Linux.zip'}.items()}; mam['iphone'] = True
+for f in ('prywatnosc.html', 'regulamin.html', 'licencje.txt'): zapisz('wynik/' + f, czytaj('strona/' + f))
+s = s.replace('</main>', f'<p style="text-align:center;margin:14px 0 0;padding:10px 12px;border-radius:14px;background:#0b0d3a;font-weight:700"><a style="color:#fff" href="{strona}/prywatnosc.html">Polityka prywatności</a> · <a style="color:#fff" href="{strona}/regulamin.html">Regulamin</a></p></main>', 1)
 glowa = f'<script>window.MISTO_SRV={json.dumps("https://" + adres if adres else "")};window.MISTO_PAGES={json.dumps(mam)}</script>'
 zapisz('wynik/index.html', s.replace('</title>', '</title>' + glowa, 1)); zapisz('wynik/.nojekyll', '')
 # pliki dla VPS-a

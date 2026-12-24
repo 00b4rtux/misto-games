@@ -1,0 +1,75 @@
+MISTO GAMES: MATERIALY INNYCH AUTOROW
+
+1. Emotki: Fluent Emoji Animated, Microsoft, licencja MIT
+
+    MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+
+
+2. Grafika 3D: three.js, licencja MIT
+
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+3. Dzwieki kosci, kart, monet i przyciskow: Kenney (kenney.nl), CC0
+
+4. Nagrania (freesound.org, CC0), wybrane ze zbioru ESC-50:
+- cry: clip derived from babys crying.mp3 (http://www.freesound.org/people/winsx87/sounds/152007/) by winsx87
+- cry2: clip derived from 01 baby with hiccups.wav (http://www.freesound.org/people/PickleJones/sounds/151079/) by PickleJones
+- laugh: clip derived from evil-laugh.wav (http://www.freesound.org/people/dlovere/sounds/167571/) by dlovere
+- laugh2: clip derived from 0524laugh.wav (http://www.freesound.org/people/sagetyrtle/sounds/73123/) by sagetyrtle
+- clap: clip derived from Clap_ses2.wav (http://www.freesound.org/people/freesound/sounds/25293/) by freesound
+- sneeze: clip derived from Mark sneezing.wav (http://www.freesound.org/people/Electron%20John/sounds/82538/) by Electron John
+- cough: clip derived from tos1(16.01.2009).ogg (http://www.freesound.org/people/aneolus/sounds/87794/) by aneolus
+- snore: clip derived from Snoring (http://www.freesound.org/people/Erik%20Pritzens/sounds/151557/) by Erik Pritzens
+- sip: clip derived from Sip of coffee, swallow then "ah" (http://www.freesound.org/people/odditonic/sounds/194808/) by odditonic
+- can: clip derived from Opening beer can 1.wav (http://www.freesound.org/people/beansqueso31/sounds/236299/) by beansqueso31
+- fire: clip derived from Fire.wav (http://www.freesound.org/people/Adam_N/sounds/164661/) by Adam_N
+- fwork: clip derived from fireworks exploding 1.wav (http://www.freesound.org/people/soundmary/sounds/117616/) by soundmary
+- glass: clip derived from glass-explosion_01.ogg (http://www.freesound.org/people/C_Rogers/sounds/203371/) by C_Rogers
+- thunder: clip derived from 20120202 Bangkok Thunderstorm (http://www.freesound.org/people/kijjaz/sounds/144891/) by kijjaz
+- wind: clip derived from 111224_04 wind.WAV (http://www.freesound.org/people/toiletrolltube/sounds/179496/) by toiletrolltube
+- bells: clip derived from sorana bells_sette_casa.wav (http://www.freesound.org/people/dADDoiT/sounds/56926/) by dADDoiT
+- rooster: clip derived from rooster cock-a-doodle-doo (http://www.freesound.org/people/videog/sounds/149189/) by videog
+- siren: clip derived from police2.wav (http://www.freesound.org/people/guitarguy1985/sounds/70938/) by guitarguy1985
+
+5. Czcionki: Baloo 2 i Nunito, SIL Open Font License 1.1
