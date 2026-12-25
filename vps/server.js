@@ -3957,7 +3957,7 @@ function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
 }
-var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), luck: LUCK - luckN(u), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
+var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), luck: LUCK - luckN(u), lk2: l2(u), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
 var CFG = {};
 try {
   CFG = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
@@ -4260,6 +4260,57 @@ var send = (ws, o) => {
 };
 var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, co: ws.user.co || "", fr: ws.user.freeD !== today(), cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
 var nextWs = 1;
+var L2A = [1, 2, 3, 4, 5].map((i) => [2 * i, 20 * i]);
+var L2B = [[0, [1, 2, 5]], [5, [5, 10, 25]], [10, [10, 20, 50]]];
+var l2 = (u) => u.l2 && u.l2.d === today() ? { a: u.l2.a, b: u.l2.b } : { a: 0, b: 0 };
+function luck2(ws, u, m) {
+  const g = m.g === "b" ? "b" : "a", st = l2(u), L = (g === "a" ? L2A : L2B)[st[g]], pick = m.pick | 0;
+  if (!L || pick < 0 || pick > 4) return send(ws, { t: "luck2", err: "no" });
+  if (u.cred < L[0]) return send(ws, { t: "luck2", err: "poor" });
+  const r = { t: "luck2", g, pick, stake: L[0], win: 0 };
+  if (g === "a") {
+    const goal = 1 + crypto.randomInt(6), ok = [0, 0, 0];
+    r.goal = goal;
+    r.rolls = [];
+    for (let k = 0; k < 3 && ok.some((x) => !x); k++) {
+      const w = ok.map((x) => x ? goal : 1 + crypto.randomInt(6));
+      w.forEach((x, i) => {
+        if (x === goal) ok[i] = 1;
+      });
+      r.rolls.push(w);
+    }
+    r.win = ok.every((x) => x) ? L[1] : 0;
+  } else {
+    const v = [0, 0, ...L[1]];
+    for (let i = 4; i > 0; i--) {
+      const j = crypto.randomInt(i + 1);
+      [v[i], v[j]] = [v[j], v[i]];
+    }
+    r.v = v;
+    r.win = v[pick];
+  }
+  st[g]++;
+  u.l2 = { d: today(), ...st };
+  u.cred += r.win - L[0];
+  save();
+  send(ws, { t: "me", user: me(u) });
+  send(ws, r);
+}
+var KDAY = 40;
+function killCr(ws, u, m) {
+  const n = m.n | 0, c = m.c | 0;
+  if (!ws.code || n < 1 || n > 4 || c < 0 || c > 12 || limited("kill " + u.id, 15)) return;
+  if (!u.kd || u.kd.d !== today()) u.kd = { d: today(), n: 0 };
+  let a = 0;
+  for (let i = 0; i < n; i++) a += Math.min(3, c + i + 1);
+  a = Math.min(a, KDAY - u.kd.n);
+  if (a <= 0) return;
+  u.kd.n += a;
+  u.cred += a;
+  save();
+  send(ws, { t: "me", user: me(u) });
+  send(ws, { t: "killr", got: a });
+}
 var LUCK = 5;
 var LSTAKE = { a: 2, b: 3 };
 var LWIN = [0, 3, 10, 20];
@@ -4688,6 +4739,10 @@ wss.on("connection", (ws) => {
         return;
       case "luck":
         return luck(ws, u, m);
+      case "luck2":
+        return luck2(ws, u, m);
+      case "kill":
+        return killCr(ws, u, m);
       case "rejoin": {
         if (!rejoin(ws, String(m.code || ""))) send(ws, { t: "norejoin" });
         return;

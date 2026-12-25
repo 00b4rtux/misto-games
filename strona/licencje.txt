@@ -87,6 +87,66 @@ Dźwięki kolejki, zbicia, cofania, całusa, komara, gryzienia, sprężyny i poz
 - pig: clip derived from Pig Squealing.mp3 (http://www.freesound.org/people/TheAcidRomance/sounds/260640/) by TheAcidRomance
 - water: clip derived from Pouring Into Glass.wav (http://www.freesound.org/people/Swoboman87/sounds/108451/) by Swoboman87
 
+Dźwięki prezentów i minek (ESC-50, nagrania z freesound.org; pozostałe są własne):
+- cat: clip derived from Cat meowing x5 (http://www.freesound.org/people/peridactyloptrix/sounds/214759/) by peridactyloptrix
+- tiger: clip derived from cat meow II (http://www.freesound.org/people/tuberatanka/sounds/110010/) by tuberatanka
+- dog: clip derived from dogbark.wav (http://www.freesound.org/people/ipears1/sounds/118072/) by ipears1
+- fox: clip derived from Dog Barking (http://www.freesound.org/people/Jace/sounds/155312/) by Jace
+- cock: clip derived from rooster.wav (http://www.freesound.org/people/bob58/sounds/164859/) by bob58
+- pig: clip derived from Pig Squealing.mp3 (http://www.freesound.org/people/TheAcidRomance/sounds/260640/) by TheAcidRomance
+- frog: clip derived from file0306_pond_frog_bird_3.wav (http://www.freesound.org/people/maphill/sounds/187201/) by maphill
+- peng: clip derived from Black Bird/Crow (http://www.freesound.org/people/stair/sounds/129264/) by stair
+- chick: clip derived from bird chirps.wav (http://www.freesound.org/people/keweldog/sounds/181132/) by keweldog
+- hatch: clip derived from Chickens in the hen house, in a farm in the south of Patagonia (http://www.freesound.org/people/felix.blume/sounds/187549/) by felix.blume
+- mosq: clip derived from 110703_05 blue bottle fly.WAV (http://www.freesound.org/people/toiletrolltube/sounds/191246/) by toiletrolltube
+- gghost: clip derived from 111224_04 wind.WAV (http://www.freesound.org/people/toiletrolltube/sounds/179496/) by toiletrolltube
+- bomb: clip derived from Fireworks - explode and fizz.wav (http://www.freesound.org/people/soundmary/sounds/117615/) by soundmary
+- rocket: clip derived from Fireworks - explode and fizz.wav (http://www.freesound.org/people/soundmary/sounds/117615/) by soundmary
+- tornado: clip derived from 111224_04 wind.WAV (http://www.freesound.org/people/toiletrolltube/sounds/179496/) by toiletrolltube
+- fire: clip derived from Fire.wav (http://www.freesound.org/people/Adam_N/sounds/164661/) by Adam_N
+- hot: clip derived from Open a can (http://www.freesound.org/people/edhutschek/sounds/215635/) by edhutschek
+- ice: clip derived from Window breaking.MP3 (http://www.freesound.org/people/m1a2t3z4/sounds/112213/) by m1a2t3z4
+- broken: clip derived from glass-shattering_03.ogg (http://www.freesound.org/people/C_Rogers/sounds/203373/) by C_Rogers
+- whale: clip derived from EXT RED SEA.wav (http://www.freesound.org/people/vhlam/sounds/133863/) by vhlam
+- octo: clip derived from Water_dripping_echoing.wav (http://www.freesound.org/people/Adam_N/sounds/166326/) by Adam_N
+- poo: clip derived from toilet flush (http://www.freesound.org/people/fabiopx/sounds/197913/) by fabiopx
+- clown: clip derived from horn.wav (http://www.freesound.org/people/guitarguy1985/sounds/54086/) by guitarguy1985
+- popc: clip derived from crackling_fire_021012.wav (http://www.freesound.org/people/sagetyrtle/sounds/145774/) by sagetyrtle
+- burger: clip derived from Footsteps in Factory Hall on Wood and Concrete.wav (http://www.freesound.org/people/RutgerMuller/sounds/155858/) by RutgerMuller
+- pizza: clip derived from Footsteps in Factory Hall on Wood and Concrete.wav (http://www.freesound.org/people/RutgerMuller/sounds/155858/) by RutgerMuller
+- donut: clip derived from Footsteps in Factory Hall on Wood and Concrete.wav (http://www.freesound.org/people/RutgerMuller/sounds/155858/) by RutgerMuller
+- straw: clip derived from Brushing Teeth_1-2.aif (http://www.freesound.org/people/lucaslara/sounds/154405/) by lucaslara
+- kawa: clip derived from Sip of coffee, swallow then "ah" (http://www.freesound.org/people/odditonic/sounds/194808/) by odditonic
+- wino: clip derived from Pouring Water (http://www.freesound.org/people/runirasmussen/sounds/172377/) by runirasmussen
+- piwo: clip derived from Opening beer can 1.wav (http://www.freesound.org/people/beansqueso31/sounds/236299/) by beansqueso31
+- icec: clip derived from drinking.wav (http://www.freesound.org/people/sagetyrtle/sounds/37226/) by sagetyrtle
+- money: clip derived from Mouse Clicking.wav (http://www.freesound.org/people/esperri/sounds/119139/) by esperri
+- santa: clip derived from Bells of St Alkelda's Church, Giggleswick, England.flac (http://www.freesound.org/people/thaighaudio/sounds/125825/) by thaighaudio
+- skull: clip derived from door hinge squeak creak o,c.aiff (http://www.freesound.org/people/kyles/sounds/51805/) by kyles
+- dino: clip derived from Two bulls singing in the desert of Arizona (http://www.freesound.org/people/felix.blume/sounds/202111/) by felix.blume
+- monk: clip derived from laugh5_woman.wav (http://www.freesound.org/people/sagetyrtle/sounds/72695/) by sagetyrtle
+- devil: clip derived from Thunder.wav (http://www.freesound.org/people/chrscrwfrd18/sounds/156993/) by chrscrwfrd18
+- laugh: clip derived from evil-laugh.wav (http://www.freesound.org/people/dlovere/sounds/167571/) by dlovere
+- cryl: clip derived from 0524laugh.wav (http://www.freesound.org/people/sagetyrtle/sounds/73123/) by sagetyrtle
+- happy: clip derived from FemaleLaughing.wav (http://www.freesound.org/people/morningfrost/sounds/118487/) by morningfrost
+- grin: clip derived from laughs2.wav (http://www.freesound.org/people/sagetyrtle/sounds/36164/) by sagetyrtle
+- zany: clip derived from Young girl laughing uncontrollably.mp3 (http://www.freesound.org/people/caculo/sounds/164243/) by caculo
+- sob: clip derived from babys crying.mp3 (http://www.freesound.org/people/winsx87/sounds/152007/) by winsx87
+- sad: clip derived from More baby noises... (http://www.freesound.org/people/k3pp/sounds/187207/) by k3pp
+- plead: clip derived from babys crying.mp3 (http://www.freesound.org/people/winsx87/sounds/152007/) by winsx87
+- sick: clip derived from tos1(16.01.2009).ogg (http://www.freesound.org/people/aneolus/sounds/87794/) by aneolus
+- cold: clip derived from Frightened Breathing.aiff (http://www.freesound.org/people/nickrave/sounds/112557/) by nickrave
+- sneez: clip derived from Mark sneezing.wav (http://www.freesound.org/people/Electron%20John/sounds/82538/) by Electron John
+- yawn: clip derived from Breath Human Sci.wav (http://www.freesound.org/people/cidchili/sounds/54961/) by cidchili
+- sleep: clip derived from Snoring (http://www.freesound.org/people/Erik%20Pritzens/sounds/151557/) by Erik Pritzens
+- clap: clip derived from Clap_ses2.wav (http://www.freesound.org/people/freesound/sounds/25293/) by freesound
+- nerd: clip derived from Typing External Keyboard 2.wav (http://www.freesound.org/people/BigKahuna360/sounds/155568/) by BigKahuna360
+- thumb: clip derived from Door Open and Close - Close Mic.wav (http://www.freesound.org/people/E-Audio/sounds/118624/) by E-Audio
+- panda: clip derived from snore.wav (http://www.freesound.org/people/sirplus/sounds/20545/) by sirplus
+- crab: clip derived from mouseclicks (http://www.freesound.org/people/OliGon/sounds/192068/) by OliGon
+- angry: clip derived from Large wood door Knocking (http://www.freesound.org/people/aroth4/sounds/133889/) by aroth4
+- shush: clip derived from Frightened Breathing.aiff (http://www.freesound.org/people/nickrave/sounds/112557/) by nickrave
+
 5. Czcionki: Baloo 2 i Nunito, SIL Open Font License 1.1
 
 6. Flagi państw: flag-icons (https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis, licencja MIT
