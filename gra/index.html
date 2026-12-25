@@ -5536,7 +5536,7 @@ let recT=0;
 function reconn(n=0){clearTimeout(recT);if(GUEST||!USER)return;recT=setTimeout(()=>{if(GUEST||!USER||NET.ws)return;connect().then(()=>{const b=NET.pend.splice(0);b.forEach(netSend)}).catch(()=>{if(!store.get('mistoTok')){USER=null;closeOv();showAuth();show('auth')}else reconn(n+1)})},Math.min(15000,1200+n*2000))}
 /* nagrody, wygląd, wibracje */
 function solo(g,s,later){const f=()=>netSend({t:'solo',g,s:Math.floor(s||0)});later?setTimeout(f,later):f()}
-const buzz=p=>{try{if(SET.vib&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+const buzz=p=>{try{if(!SET.vib)return;const n=window.MistoNative;if(n&&n.vib)n.vib([].concat(p).join(','));else if(navigator.vibrate)navigator.vibrate(p);else iosTick([].concat(p).length)}catch(e){}};
 function skin(){const e=(USER&&USER.eq)||{},r=document.documentElement;r.dataset.b=e.b||'b_day';r.dataset.c=e.c||'c_blue'}
 function dieSkin(id){const d=$('#die');if(d)d.dataset.s=SHOP[id]!=null&&id[0]==='d'?id:'d_white'}
 let shTab='d';
@@ -5691,7 +5691,7 @@ function clearGrey(){$('#cells').innerHTML=''}
 function showGrey(pk){clearGrey();if(pk===1)return;const me=G.cur,B=G.B,seen=new Set();for(const p of me.pawns)for(const n of PACKS[pk]){if(!can(p,n))continue;const s=p.s<0?0:p.s+n;if(s>B.L+3)continue;const c=cellAt(me.i,s),k=c[0].toFixed(3)+c[1].toFixed(3);if(seen.has(k))continue;seen.add(k);
   const e=document.createElement('div');e.className='gcell';e.style.cssText=`left:${c[0]*100}%;top:${c[1]*100}%;width:${B.cell*100}%;transform:translate(-50%,-50%) rotate(${c[2]}deg)`;$('#cells').append(e)}}
 function charge(pl){if(pl.fr&&pl.local&&!G.frU){G.frU=true;netSend({t:'freeUse'})}const c=cost(pl);pl.cred-=c;pl.cheats++;if(pl.local){netSend({t:'spend',n:c});S.pay();burst(...centerOf($('#gCred')),14,['#34c759','#a8f7bd','#ffc400'],5)}refreshUI()}
-function setState(st){if(st==='roll'&&G.state!=='roll'&&loc(G.cur))buzz([80,50,80]);G.state=st;const m=loc(G.cur);$('#dieW').classList.toggle('go',m&&st==='roll');$('#rerollBtn').disabled=!(m&&st==='pick'&&!G.usedPack&&canPay(G.cur));
+function setState(st){if(st==='roll'&&G.state!=='roll'&&loc(G.cur))buzz(VKILL);G.state=st;const m=loc(G.cur);$('#dieW').classList.toggle('go',m&&st==='roll');$('#rerollBtn').disabled=!(m&&st==='pick'&&!G.usedPack&&canPay(G.cur));
   if(st==='roll'&&m&&G.pack!=null)showGrey(G.pack);refreshUI()}
 function fixTarget(pl){if(pl.local&&typeof G.target!=='string'){const tg=P(G.target);if(!tg||tg===pl||tg.out)G.target=(G.players.find(p=>p!==pl&&!p.out)||pl).i}}
 
@@ -5702,7 +5702,7 @@ const W=ms=>sleep(ms*G.spd);
 async function spawn(p,g){S.spawn();await p.pi.animate([{transform:'none',opacity:1},{transform:'scale(.1) translateY(-120%) rotate(360deg)',opacity:0}],{duration:450,fill:'forwards'}).finished;if(dead(g))return;
   p.s=0;p.el.classList.add('nt');layout();p.el.offsetWidth;p.el.classList.remove('nt');const c=cellOf(p);ringAt(c,C(p.pl));ringAt(c,'#fff');burst(...cellPx(c),22,[C(p.pl),'#fff','#ffe766'],6);
   await p.pi.animate([{transform:'scale(.1) translateY(-160%)',opacity:0},{transform:'scale(1.5) translateY(-20%)',opacity:1,offset:.6},{transform:'scale(.9,1.1)'},{transform:'none'}],{duration:750,fill:'forwards'}).finished}
-async function capture(att,victims,g){const c=cellOf(att),mine=victims.some(v=>P(v.pl).local);G.bon=1;if(P(att.pl).local)buzz([40,30,110]);LOSEF=mine;P(att.pl).kills=(P(att.pl).kills||0)+victims.length;await killFx(c,C(att.pl));LOSEF=false;if(dead(g))return;if(mine)lostFx();else bigT(t(victims.length>1||(G.hitT===G.cur&&G.hitR===G.round)?'dblH':'hit'),C(att.pl));G.hitT=G.cur;G.hitR=G.round;if(P(att.pl).local)netSend({t:'ev',k:'cap'});burst(...cellPx(c),30,[C(att.pl),'#eaf8ff','#fff'],8);
+async function capture(att,victims,g){const c=cellOf(att),mine=victims.some(v=>P(v.pl).local);G.bon=1;if(P(att.pl).local)buzz(VKILL);LOSEF=mine;P(att.pl).kills=(P(att.pl).kills||0)+victims.length;await killFx(c,C(att.pl));LOSEF=false;if(dead(g))return;if(mine)lostFx();else bigT(t(victims.length>1||(G.hitT===G.cur&&G.hitR===G.round)?'dblH':'hit'),C(att.pl));G.hitT=G.cur;G.hitR=G.round;if(P(att.pl).local)netSend({t:'ev',k:'cap'});burst(...cellPx(c),30,[C(att.pl),'#eaf8ff','#fff'],8);
   await sleep(SET.kill==='bolt'?500:120);if(dead(g))return;await rewind(victims,g);
   if(dead(g)||NET.role==='guest')return;const vo=P(victims[0].pl),ao=P(att.pl);let em=null;
   if(ao.bot&&!ao.local&&!ao.rid&&Math.random()<.8)em=[ao.i,vo.i,'laugh'];else if(vo.bot&&!vo.local&&!vo.rid&&Math.random()<.6)em=[vo.i,ao.i,'angry'];
@@ -7059,6 +7059,11 @@ function lostFx(){bigT(t('lostB'),'#d9222f');buzz([140,60,140,60,320]);const v=p
 /* lądowanie i wejście do domu */
 function land(p){const c=cellOf(p),[x,y]=cellPx(c);ringAt(c,C(p.pl));for(const k of[-1,1])for(let i=0;i<2;i++){const d=pmEl('div','dust');d.style.cssText=`left:${x}px;top:${y+8}px`;document.body.append(d);d.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:.85},{transform:`translate(calc(-50% + ${k*(12+i*10)}px),calc(-50% - ${4+i*5}px)) scale(${1.1-i*.3})`,opacity:0}],{duration:420,easing:'ease-out'}).onfinish=()=>d.remove()}p.pi.animate([{transform:'scale(1.22,.74)'},{transform:'scale(.92,1.12)'},{transform:'none'}],{duration:230})}
 function homeFx(p){const[x,y]=cellPx([.5,.5]);p.pi.animate([{transform:'none'},{transform:'translateY(-150%) rotate(0) scale(1.5)',offset:.3},{transform:'translateY(-170%) rotate(720deg) scale(1.7)',offset:.62},{transform:'translateY(0) rotate(720deg) scale(1.25,.7)',offset:.84},{transform:'rotate(720deg)'}],{duration:1000,easing:'ease-in-out'});for(let i=0;i<8;i++){const d=pmEl('div','puff');d.innerHTML=(EMO.star||EMO.gem).v;d.style.left=x+'px';d.style.top=y+'px';document.body.append(d);const a=i*.785;d.animate([{transform:'translate(-50%,-50%) scale(.2)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*92}px),calc(-50% + ${Math.sin(a)*92}px)) scale(1.1) rotate(200deg)`,opacity:1,offset:.6},{transform:`translate(calc(-50% + ${Math.cos(a)*120}px),calc(-50% + ${Math.sin(a)*120}px)) scale(.2) rotate(360deg)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>d.remove()}if(P(p.pl).local)buzz([50,40,50,40,140])}
+
+/* ta sama mocna wibracja przy Twoim rzucie i przy zbiciu */
+const VKILL=[130,60,190];
+/* iPhone nie ma wibracji dla stron; próbujemy lekkiego stuknięcia przełącznika systemowego (działa tylko w części wersji iOS) */
+function iosTick(n){if(!IOSV)return;let l=$('#itk');if(!l){l=pmEl('label');l.id='itk';l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';const i=pmEl('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);l.addEventListener('click',e=>e.stopPropagation());document.body.append(l)}for(let i=0;i<Math.min(4,Math.ceil(n/2));i++)setTimeout(()=>l.click(),i*110)}
 
 buildStatic();plusInit();applyLang();
 if(/[?&](auth|join)=/.test(location.search))bootTarget().then(nx=>{show(nx);if(nx==='home')urlJoin()});else $('#intro').addEventListener('click',()=>intro(),{once:true});
