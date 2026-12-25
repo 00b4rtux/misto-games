@@ -14,7 +14,9 @@ echo "[2/5] Pobieram serwer gry z $STRONA ..."
 T="$(mktemp -d)"; trap 'rm -r "$T"' EXIT
 for f in server.js site.html app.html logowanie.sh; do curl -fsSL --retry 3 "$STRONA/vps/$f" -o "$T/$f"; done
 id misto >/dev/null 2>&1 || useradd --system --home "$DST" --shell /usr/sbin/nologin misto
-mkdir -p "$DST/kopie"; cp "$T/server.js" "$T/site.html" "$T/app.html" "$DST/"
+mkdir -p "$DST/kopie"
+if [ -s "$DST/data.json" ]; then cp -p "$DST/data.json" "$DST/kopie/data-przed-$(date +%Y%m%d-%H%M%S).json"; ls -1t "$DST"/kopie/data-przed-*.json | tail -n +11 | xargs -r rm --; echo "      Kopia kont zrobiona."; fi
+cp "$T/server.js" "$T/site.html" "$T/app.html" "$DST/"
 install -m 755 "$T/logowanie.sh" /usr/local/bin/misto-logowanie
 [ -f "$DST/config.json" ] || echo "{}" > "$DST/config.json"
 STARY="$(node -p 'try{(JSON.parse(require("fs").readFileSync(process.argv[1])).url||"").replace("https://","")}catch(e){""}' "$DST/config.json")"

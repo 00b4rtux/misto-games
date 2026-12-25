@@ -3877,21 +3877,68 @@ var soloCoins = (g, sc) => ({ sol: 120, mah: 120, blk: Math.floor(sc / 20), puz:
 var SOLO = ["sol", "mah", "blk", "puz", "snake", "g48", "mine", "mem", "sud", "duo", "brk"];
 var BYSCORE = ["blk", "puz", "snake", "g48", "brk"];
 var db = { users: {}, tokens: {}, dl: { android: 0, windows: 0, linux: 0, iphone: 0 }, nextId: 1 };
-try {
-  db = Object.assign(db, JSON.parse(fs.readFileSync(DATA, "utf8")));
-} catch (e) {
+var KOP = path.join(DIR, "kopie");
+var rdb = (f) => {
+  try {
+    const j = JSON.parse(fs.readFileSync(f, "utf8"));
+    return j && j.users ? j : null;
+  } catch (e) {
+    return null;
+  }
+};
+{
+  let j = rdb(DATA);
+  if (!j) {
+    let L = [];
+    try {
+      L = fs.readdirSync(KOP).filter((f) => /^data.*\.json$/.test(f)).map((f) => path.join(KOP, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+    } catch (e) {
+    }
+    const had = fs.existsSync(DATA);
+    for (const f of [DATA + ".tmp", ...L]) if (j = rdb(f)) {
+      console.log("Konta wczytane z kopii: " + f);
+      break;
+    }
+    if (had && !j) {
+      console.log("BLAD: plik kont jest uszkodzony i nie ma kopii. Nie uruchamiam sie, zeby niczego nie skasowac.");
+      process.exit(1);
+    }
+    if (had) try {
+      fs.copyFileSync(DATA, DATA + ".uszkodzony");
+    } catch (e) {
+    }
+  }
+  if (j) db = Object.assign(db, j);
 }
 var saveT = null;
+var saving = false;
 var save = () => {
   if (saveT) return;
   saveT = setTimeout(() => {
     saveT = null;
+    if (saving) return save();
+    saving = true;
     fs.writeFile(DATA + ".tmp", JSON.stringify(db), (e) => {
-      if (!e) fs.rename(DATA + ".tmp", DATA, () => {
+      if (e) {
+        saving = false;
+        console.log("Zapis kont nieudany: " + e.message);
+        return save();
+      }
+      fs.rename(DATA + ".tmp", DATA, () => {
+        saving = false;
       });
     });
   }, 400);
 };
+for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => {
+  try {
+    fs.writeFileSync(DATA + ".end", JSON.stringify(db));
+    fs.renameSync(DATA + ".end", DATA);
+  } catch (e) {
+    console.log(e.message);
+  }
+  process.exit(0);
+});
 var today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
 var hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString("hex");
 var okMail = (e) => {
@@ -4519,7 +4566,16 @@ wss.on("connection", (ws) => {
       }
       case "invite": {
         const fw = online.get(m.id);
-        if (fw && u.friends.includes(m.id) && !blocks(fw.user, u) && ws.code && ws.host) send(fw, { t: "invited", from: u.nick, code: ws.code });
+        if (!ws.code || !ws.host || !u.friends.includes(m.id) || limited("inv " + u.id, 20)) return;
+        if (!fw || fw.code || blocks(fw.user, u)) {
+          const f = db.users[m.id];
+          return f && send(ws, { t: "invNo", nick: f.nick });
+        }
+        return send(fw, { t: "invited", from: u.nick, id: u.id, code: ws.code, g: String(m.g || "").slice(0, 6) });
+      }
+      case "invAns": {
+        const fw = online.get(m.id);
+        if (fw && u.friends.includes(m.id) && !limited("inv " + u.id, 20)) send(fw, { t: "invNo", nick: u.nick });
         return;
       }
       case "daily": {

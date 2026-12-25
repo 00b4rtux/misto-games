@@ -79,9 +79,18 @@ THE SOFTWARE.
 - crow: clip derived from crow 1 (http://www.freesound.org/people/pepv/sounds/188287/) by pepv
 
 Dźwięki kolejki, zbicia, cofania, całusa, komara, gryzienia, sprężyny i pozostałe krótkie efekty: własne, Misto Games.
+- mosq: clip derived from Foley Small Fly.WAV (http://www.freesound.org/people/jamesrodavidson/sounds/195517/) by jamesrodavidson
+- chirp: clip derived from Song thrush (pevchiy drozd) (http://www.freesound.org/people/urupin/sounds/122616/) by urupin
+- slurp: clip derived from Water_Drink.wav (http://www.freesound.org/people/Q.K./sounds/56270/) by Q.K.
+- yawn: clip derived from Breath Human Sci.wav (http://www.freesound.org/people/cidchili/sounds/54961/) by cidchili
+- munch: clip derived from Wet Footsteps in Small Shower Cabin.wav (http://www.freesound.org/people/RutgerMuller/sounds/51147/) by RutgerMuller
+- pig: clip derived from Pig Squealing.mp3 (http://www.freesound.org/people/TheAcidRomance/sounds/260640/) by TheAcidRomance
+- water: clip derived from Pouring Into Glass.wav (http://www.freesound.org/people/Swoboman87/sounds/108451/) by Swoboman87
 
 5. Czcionki: Baloo 2 i Nunito, SIL Open Font License 1.1
 
 6. Flagi państw: flag-icons (https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis, licencja MIT
 
 7. Prezenty i minki: Fluent Emoji i Fluent Emoji Animated (https://github.com/microsoft/fluentui-emoji, https://github.com/microsoft/fluentui-emoji-animated), Copyright (c) Microsoft Corporation, licencja MIT
+
+8. Muzyka i dżingle: kompozycje własne Misto Games, nagrane na instrumentach z FluidR3 GM (Copyright (c) 2000-2002, 2008 Frank Wen, licencja MIT)
