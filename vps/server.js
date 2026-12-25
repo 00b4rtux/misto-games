@@ -3910,7 +3910,7 @@ function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
 }
-var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
+var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), luck: LUCK - luckN(u), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
 var CFG = {};
 try {
   CFG = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
@@ -4213,6 +4213,22 @@ var send = (ws, o) => {
 };
 var peerInfo = (ws) => ({ id: ws.id, uid: ws.user.id, name: ws.user.nick, avatar: ws.user.avatar, color: ws.user.color, co: ws.user.co || "", fr: ws.user.freeD !== today(), cred: ws.user.cred, dice: (ws.user.eq || {}).d || "d_white" });
 var nextWs = 1;
+var LUCK = 5;
+var LSTAKE = { a: 2, b: 3 };
+var LWIN = [0, 3, 10, 20];
+var luckN = (u) => u.luck && u.luck.d === today() ? u.luck.n : 0;
+function luck(ws, u, m) {
+  const g = m.g === "b" ? "b" : "a", n = luckN(u), pick = m.pick | 0, stake = n ? LSTAKE[g] : 0;
+  if (n >= LUCK || pick < (g === "a" ? 1 : 0) || pick > (g === "a" ? 6 : 4)) return send(ws, { t: "luck", err: "no" });
+  if (u.cred < stake) return send(ws, { t: "luck", err: "poor" });
+  const v = g === "a" ? [0, 0, 0].map(() => 1 + crypto.randomInt(6)) : [0, 0, 0, 0, 0].map(() => crypto.randomInt(7));
+  const win = g === "a" ? LWIN[v.filter((x) => x === pick).length] : v[pick];
+  u.luck = { d: today(), n: n + 1 };
+  u.cred += win - stake;
+  save();
+  send(ws, { t: "luck", g, pick, v, win, stake });
+  send(ws, { t: "me", user: me(u) });
+}
 function friendsOf(u) {
   return u.friends.map((id) => db.users[id]).filter(Boolean).map((f) => ({ ...pub(f), online: online.has(f.id), busy: !!(online.get(f.id) || {}).code }));
 }
@@ -4231,7 +4247,13 @@ function befriend(u, f) {
   sendFr(u, { added: f.nick });
   sendFr(f, { added: u.nick });
 }
-function leaveRoom(ws, keep) {
+var GRACE = 9e4;
+var alive = (r) => !!r.host || !!r.dead && Date.now() - r.dead < GRACE;
+var seatOk = (r, u) => {
+  const st = r && r.seats && r.seats.get(u.id);
+  return !!st && st.until > Date.now() && !r.done && alive(r) && st;
+};
+function leaveRoom(ws, keep, self) {
   const room = ws.code && rooms.get(ws.code), code = ws.code, wasHost = ws.host;
   ws.code = null;
   ws.host = false;
@@ -4247,8 +4269,9 @@ function leaveRoom(ws, keep) {
       send(nx, { t: "promote", old: ws.id, seat: !!keep });
       return;
     }
-    if (keep) {
+    if (keep && !self) {
       room.host = null;
+      room.dead = Date.now();
       return;
     }
     for (const g of room.guests.values()) {
@@ -4263,8 +4286,8 @@ function leaveRoom(ws, keep) {
   }
 }
 function rejoin(ws, code) {
-  const r = rooms.get(code), st = r && r.seats && r.seats.get(ws.user.id);
-  if (!st || st.until < Date.now() || r.done) return false;
+  const r = rooms.get(code), st = seatOk(r, ws.user);
+  if (!st) return false;
   if (ws.code) leaveRoom(ws);
   unqueue(ws);
   r.seats.delete(ws.user.id);
@@ -4272,6 +4295,7 @@ function rejoin(ws, code) {
   ws.code = code;
   ws.played = st.played;
   if (!r.host) {
+    r.dead = 0;
     r.host = ws;
     ws.host = true;
     send(ws, { t: "rejoined", code, id: ws.id, host: true });
@@ -4284,7 +4308,7 @@ function rejoin(ws, code) {
 }
 setInterval(() => {
   const n = Date.now();
-  for (const [c, r] of rooms) if (!r.host && ![...(r.seats || /* @__PURE__ */ new Map()).values()].some((x) => x.until > n)) rooms.delete(c);
+  for (const [c, r] of rooms) if (!r.host && (!alive(r) || ![...(r.seats || /* @__PURE__ */ new Map()).values()].some((x) => x.until > n))) rooms.delete(c);
 }, 3e4).unref();
 var qSize = (m) => ["ck", "c4", "rv"].includes(m) ? 2 : 4;
 var qTell = (m) => queues[m].forEach((q) => send(q, { t: "q", n: queues[m].length }));
@@ -4596,7 +4620,18 @@ wss.on("connection", (ws) => {
         return;
       }
       case "leave":
-        return leaveRoom(ws, !!m.keep);
+        return leaveRoom(ws, !!m.keep, true);
+      case "chk": {
+        const r = rooms.get(String(m.code || "")), st = seatOk(r, u);
+        return send(ws, { t: "chk", code: m.code, ok: !!st, ms: st ? st.until - Date.now() : 0 });
+      }
+      case "seatX":
+        if (room && ws.host && room.seats) {
+          for (const [k, s] of room.seats) if (s.id === m.id) room.seats.delete(k);
+        }
+        return;
+      case "luck":
+        return luck(ws, u, m);
       case "rejoin": {
         if (!rejoin(ws, String(m.code || ""))) send(ws, { t: "norejoin" });
         return;
