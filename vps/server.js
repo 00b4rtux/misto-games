@@ -3910,6 +3910,12 @@ var rdb = (f) => {
   }
   if (j) db = Object.assign(db, j);
 }
+if (!db.adm) {
+  const a = Object.values(db.users).find((u) => u.nickL === "bartolomeoo" && u.created < Date.UTC(2026, 11, 26, 9));
+  if (a) db.adm = [a.id];
+  console.log(a ? "  Admin: " + a.nick : "  Admin: nie ma konta Bartolomeoo");
+}
+var isAdm = (u) => Array.isArray(db.adm) && db.adm.includes(u.id);
 var saveT = null;
 var saving = false;
 var save = () => {
@@ -3957,7 +3963,7 @@ function quests(u) {
   if (!u.q || u.q.day !== today()) u.q = { day: today(), p: {}, c: [] };
   return u.q;
 }
-var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), luck: LUCK - luckN(u), lk2: l2(u), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0 });
+var me = (u) => ({ ...pub(u), mail: u.mail || "", hasPw: !!u.hash, google: !!(u.oa && u.oa.google), blocked: (u.blocked || []).map((id) => db.users[id]).filter(Boolean).map(pub), inv: u.inv || [], eq: u.eq || {}, best: u.best || {}, coins: u.coins, cred: u.cred, setup: !!u.setup, daily: u.daily !== today(), freeB: u.freeD !== today(), luck: LUCK - luckN(u), lk2: l2(u), q: quests(u), quests: QUESTS, wins: u.wins || 0, games: u.games || 0, ...isAdm(u) ? { adm: 1 } : {} });
 var CFG = {};
 try {
   CFG = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
@@ -4296,6 +4302,66 @@ function luck2(ws, u, m) {
   send(ws, { t: "me", user: me(u) });
   send(ws, r);
 }
+var AMAX = { cred: 100, coins: 5e3 };
+function admList(ws) {
+  let g = 0;
+  for (const r of rooms.values()) if (r.locked && !r.done) g++;
+  send(ws, { t: "adm", on: online.size, games: g, list: Object.values(db.users).map((f) => ({ ...pub(f), on: online.has(f.id), cred: f.cred, coins: f.coins, own: !!f.own && f.avatar === f.own })).sort((a, b) => b.on - a.on || a.nick.localeCompare(b.nick)).slice(0, 500) });
+}
+function gifted(f) {
+  const w = online.get(f.id);
+  if (!w || !f.gft) return;
+  const G = f.gft;
+  delete f.gft;
+  send(w, { t: "me", user: me(f) });
+  for (const cur in G) send(w, { t: "gift", cur, n: G[cur] });
+}
+function adm(ws, u, m) {
+  if (!isAdm(u)) return;
+  if (limited("adm " + u.id, 60)) return send(ws, { t: "adm", err: "slow" });
+  const log = (x) => {
+    (db.admLog = db.admLog || []).push([(/* @__PURE__ */ new Date()).toISOString(), u.nick, x]);
+    if (db.admLog.length > 300) db.admLog.shift();
+    console.log("Admin " + u.nick + ": " + x);
+  };
+  if (m.a === "give") {
+    const cur = m.cur === "coins" ? "coins" : "cred", n = m.n | 0;
+    if (n < 1 || n > AMAX[cur]) return;
+    const L = (m.id === "*" ? Object.values(db.users) : [Object.hasOwn(db.users, String(m.id)) ? db.users[m.id] : null]).filter((f) => f && f !== u);
+    if (!L.length) return;
+    for (const f of L) {
+      f[cur] += n;
+      f.gft = f.gft || {};
+      f.gft[cur] = (f.gft[cur] || 0) + n;
+      gifted(f);
+    }
+    log("+" + n + " " + cur + " dla " + (m.id === "*" ? "wszystkich (" + L.length + ")" : L[0].nick));
+    save();
+    send(ws, { t: "adm", ok: L.length });
+  } else if (m.a === "msg") {
+    const x = String(m.x || "").replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, 120);
+    if (!x) return;
+    let k = 0;
+    for (const w of online.values()) if (w !== ws) {
+      send(w, { t: "news", x });
+      k++;
+    }
+    log("ogloszenie: " + x);
+    save();
+    send(ws, { t: "adm", ok: k });
+  } else if (m.a === "pic") {
+    const f = Object.hasOwn(db.users, String(m.id)) ? db.users[m.id] : null;
+    if (!f || !f.own) return;
+    dropOwn(f);
+    f.rep = [];
+    const w = online.get(f.id);
+    if (w) send(w, { t: "me", user: me(f), avatars: avList(f), colors: COLORS });
+    log("usuniete zdjecie: " + f.nick);
+    save();
+    send(ws, { t: "adm", ok: 1 });
+  }
+  admList(ws);
+}
 var KDAY = 40;
 function killCr(ws, u, m) {
   const n = m.n | 0, c = m.c | 0;
@@ -4470,7 +4536,12 @@ wss.on("connection", (ws) => {
       ws.user = u2;
       ws.token = m.token;
       online.set(u2.id, ws);
-      return send(ws, { t: "me", user: me(u2), avatars: avList(u2), colors: COLORS });
+      send(ws, { t: "me", user: me(u2), avatars: avList(u2), colors: COLORS });
+      if (u2.gft) {
+        gifted(u2);
+        save();
+      }
+      return;
     }
     if (m.t === "hb") {
       ws.hb = Date.now();
@@ -4743,6 +4814,8 @@ wss.on("connection", (ws) => {
         return luck2(ws, u, m);
       case "kill":
         return killCr(ws, u, m);
+      case "adm":
+        return adm(ws, u, m);
       case "rejoin": {
         if (!rejoin(ws, String(m.code || ""))) send(ws, { t: "norejoin" });
         return;
